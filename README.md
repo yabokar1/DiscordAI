@@ -2,7 +2,7 @@
 
 DiscordAI is a small team desk with the same shape as Discord: a server rail, text channels, voice rooms, and a member list. It is a portfolio project. It is not Discord, and it does not use Discord's name, logo, or servers.
 
-The point of the project is the architecture of a call, plus three features a person can see in a minute.
+The point of the project is the architecture of a call, and the features on the voice room: late join, the loss meter, noise suppression, and a neural picture codec.
 
 ## Two paths in a call
 
@@ -24,15 +24,21 @@ Typed messages never use WebRTC. They are saved in SQLite and broadcast on Socke
 | **Brief** | Any text channel | Guide posts decisions, open questions, and the latest lines from that channel only. |
 | **@guide** | The message box | Ask a question. Guide answers from that channel and says when the channel does not contain the answer. |
 | **Late join** | Join **Standup** or **Pair** | Guide writes what was decided in the text channels you have not read yet. The card is labeled LATE JOIN. A second join says you are caught up. |
-| **Loss meter** | The voice room, once you have joined | Delay is the real WebRTC round-trip time in milliseconds. Loss is the share of inbound audio packets that never arrived. At 5% loss or more, the tile says **Filled**: the last good state is held instead of waiting on a resend. |
-| **Simulate a bad link** | Next to the meter | Forces the Filled label so you can see the state on a healthy network. The delay number stays the real measurement. The button says when the loss is simulated. |
+| **Loss meter** | The voice room, once you have joined | Delay is the real WebRTC round-trip time in milliseconds. Loss is the share of inbound audio and video packets that never arrived. At 5% loss or more, the tile says **Filled** and holds the last picture. |
+| **Simulate a bad link** | Next to the meter | Holds the last picture and shows the Filled label on a healthy network. The delay number stays the real measurement. |
+| **Suppress noise** | The voice room | RNNoise, a recurrent speech model, runs on the mic in an AudioWorklet. Before is the mic. After is what the room hears. **Add room noise** mixes hiss in before the model so the two bars separate in a quiet room. |
+| **Neural codec** | The voice room, Picture and Neural | A small autoencoder compresses each frame into 8×8 patches of 32 numbers. Both sides share the trained weights. The latent is sent on a WebRTC data channel when someone else is in the room. The line under the pictures is the raw size, the latent size, and how far the reconstruction is from the picture, in dB. |
 | **Help me write** | Under the message box | Off until you turn it on. Suggest reads the open channel and your draft, then offers one message. **Use this** copies it into the box. Guide does not send it. |
 
 Discord does not ship a first-party "help me write this message" agent. Discord's AI on a call is Krisp, which strips background noise from the microphone. A compose assistant is a Slack-style feature added here on purpose. It stays off until the toggle is on, and it only reads the channel you have open.
 
-## What AI does not do here
+## What the models do, and what they do not
 
-AI cannot make a packet cross the network faster. A model can send less, or paint over a missing frame so the call does not wait for a resend. This repo does not include a neural video codec. That is a research project, and claiming "AI made the call faster" does not survive a technical interview. The meter shows the delay you actually have.
+The noise model is [RNNoise](https://github.com/xiph/rnnoise), the open recurrent network that does the same job as Krisp: keep a voice, turn down everything else. It runs in the page. It does not change the delay number.
+
+The video model is a one-hidden-layer autoencoder trained for this repo (`web/src/codec.ts`, weights in `web/src/codec-weights.ts`). A 96×72 frame is about 20 KB of raw pixels. The latent is about 3.4 KB. Reconstruction error on the pictures it was trained around is roughly 25 dB, which means you can see the shape and not a sharp face. A normal video codec still wins on quality per byte. That is why the tile shows the picture, and the Neural canvas is the experiment with the numbers on it.
+
+Neither model makes a packet cross the network faster. The codec sends less. The Filled state keeps the last picture so the tile does not wait on a resend. The delay on the meter is still the measured round trip. If that number is blank, a second person has not joined, so there is no round trip yet.
 
 Guide calls OpenAI only when `OPENAI_API_KEY` is set. With no key, Brief, late join, @guide, and Help me write still run from the messages in the channel.
 
@@ -72,7 +78,9 @@ Voice: open **Standup** or **Pair**, click **Join voice**, and join the same roo
 
 - React 19, Redux Toolkit (`configureStore`, slices, typed hooks), Vite
 - Express and Socket.IO
-- WebRTC (`RTCPeerConnection`) for audio, with a STUN server only for finding a path
+- WebRTC (`RTCPeerConnection`) for audio and a picture, with a STUN server only for finding a path
+- RNNoise in an AudioWorklet for the mic
+- A small neural frame codec on a WebRTC data channel
 - SQLite in `server/data/`. That folder is gitignored
 - Passwords are hashed with scrypt. Tokens are HMAC tokens that expire in seven days
 
@@ -85,14 +93,17 @@ server/src/index.ts    HTTP, Socket.IO, voice signaling
 server/src/db.ts       users, servers, channels, messages, what you have already read
 server/src/agent.ts    Brief, late join, @guide, and Help me write
 server/src/auth.ts     passwords and tokens
-web/src/voice.ts       WebRTC session and the loss meter stats
+web/src/voice.ts       WebRTC session, noise graph, loss meter
+web/src/codec.ts       neural frame codec
+web/src/codec-weights.ts trained weights for that codec
 web/src/desk/          rail, channels, chat, members, voice stage
 web/src/store.ts       Redux Toolkit slices
 ```
 
 ## Limits
 
-- Audio is peer to peer. There is no media server in the middle, so this will not scale past a small room and it does not hide IP addresses.
-- There is no camera stream. The Filled state holds the voice tile. It does not invent a video frame.
+- Audio and video are peer to peer. There is no media server in the middle, so this will not scale past a small room and it does not hide IP addresses.
+- If the browser has no camera, the moving picture is generated in the page. The codec and the hold-frame still run on it.
+- The neural codec is a teaching model. It is slower to look at than the picture itself, and it does not replace the browser's video codec on the live tile.
 - There is no speech-to-text. Late join reads text messages you have not opened, which is the record the desk actually has.
 - Stage channels, roles, bots, and end-to-end encryption are Discord features this app does not pretend to have.

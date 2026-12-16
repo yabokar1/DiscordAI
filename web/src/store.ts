@@ -43,6 +43,8 @@ type DeskState = {
   voiceChannelId: string | null
   muted: boolean
   deafened: boolean
+  noiseOn: boolean
+  roomNoise: boolean
 }
 
 const desk = createSlice({
@@ -60,6 +62,8 @@ const desk = createSlice({
     voiceChannelId: null,
     muted: false,
     deafened: false,
+    noiseOn: true,
+    roomNoise: false,
   } as DeskState,
   reducers: {
     deskLoaded(
@@ -112,6 +116,14 @@ const desk = createSlice({
       state.voiceChannelId = null
       state.muted = false
       state.deafened = false
+      state.noiseOn = true
+      state.roomNoise = false
+    },
+    noiseSet(state, action: PayloadAction<boolean>) {
+      state.noiseOn = action.payload
+    },
+    roomNoiseSet(state, action: PayloadAction<boolean>) {
+      state.roomNoise = action.payload
     },
     micSet(state, action: PayloadAction<boolean>) {
       state.muted = action.payload
@@ -136,6 +148,8 @@ export const {
   voiceLeft,
   micSet,
   deafSet,
+  noiseSet,
+  roomNoiseSet,
 } = desk.actions
 
 export const store = configureStore({

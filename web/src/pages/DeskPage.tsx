@@ -69,6 +69,11 @@ export function DeskPage() {
     voiceRef.current?.setDeafened(desk.deafened)
   }, [desk.muted, desk.deafened])
 
+  useEffect(() => {
+    voiceRef.current?.setSuppressed(desk.noiseOn)
+    voiceRef.current?.setRoomNoise(desk.roomNoise)
+  }, [desk.noiseOn, desk.roomNoise])
+
   function leaveVoice() {
     voiceRef.current?.leave()
     dispatch(voiceLeft())
@@ -95,6 +100,7 @@ export function DeskPage() {
             onJoin={() => void joinVoice()}
             onLeave={leaveVoice}
             stats={() => voiceRef.current?.stats() ?? Promise.resolve({ rttMs: null, lossPct: null, filled: false })}
+            session={() => voiceRef.current}
           />
         ) : channel ? (
           <Chat channel={channel} />
