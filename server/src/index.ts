@@ -16,6 +16,7 @@ import {
   publicUser,
   transcript,
   userByEmail,
+  userByLogin,
   userByName,
 } from "./db.js"
 
@@ -58,11 +59,11 @@ app.post("/api/auth/register", (req, res) => {
 })
 
 app.post("/api/auth/login", (req, res) => {
-  const email = String(req.body?.email ?? "").trim().toLowerCase()
+  const email = String(req.body?.email ?? "").trim()
   const password = String(req.body?.password ?? "")
-  const row = userByEmail(email)
+  const row = userByLogin(email)
   if (!row || row.agent === 1 || !checkPassword(password, row.password_hash)) {
-    res.status(401).json({ error: "Email or password is wrong." })
+    res.status(401).json({ error: "Use yonis@discordai.dev and the password northline." })
     return
   }
   res.json({ token: signToken({ id: row.id, username: row.username }), user: { id: row.id, username: row.username } })

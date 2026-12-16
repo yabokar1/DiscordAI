@@ -7,8 +7,10 @@ export function LoginPage() {
   const dispatch = useAppDispatch()
   const [mode, setMode] = useState<"login" | "register">("login")
   const [username, setUsername] = useState("")
-  const [email, setEmail] = useState("yonis@discordai.dev")
-  const [password, setPassword] = useState("northline")
+  const demoEmail = "yonis@discordai.dev"
+  const demoPassword = "northline"
+  const [email, setEmail] = useState(demoEmail)
+  const [password, setPassword] = useState(demoPassword)
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
 
@@ -26,7 +28,12 @@ export function LoginPage() {
       saveSession(result.token, result.user)
       dispatch(loggedIn(result))
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not sign in.")
+      const message = err instanceof Error ? err.message : "Could not sign in."
+      setError(
+        message === "Failed to fetch"
+          ? "The DiscordAI server is not running. In the project folder, run npm run dev, then open http://127.0.0.1:5173."
+          : message,
+      )
     } finally {
       setPending(false)
     }
@@ -57,7 +64,7 @@ export function LoginPage() {
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              autoComplete="email"
+              autoComplete="off"
             />
           </label>
           <label>
@@ -66,7 +73,7 @@ export function LoginPage() {
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              autoComplete="off"
             />
           </label>
           {error && <p className="form-error">{error}</p>}
@@ -77,6 +84,39 @@ export function LoginPage() {
         <button
           className="text-button"
           type="button"
+          disabled={pending}
+          onClick={() => {
+            setEmail(demoEmail)
+            setPassword(demoPassword)
+            setMode("login")
+            setError("")
+            void (async () => {
+              setPending(true)
+              try {
+                const result = await api<{ token: string; user: User }>("/api/auth/login", {
+                  method: "POST",
+                  body: JSON.stringify({ email: demoEmail, password: demoPassword }),
+                })
+                saveSession(result.token, result.user)
+                dispatch(loggedIn(result))
+              } catch (err) {
+                const message = err instanceof Error ? err.message : "Could not sign in."
+                setError(
+                  message === "Failed to fetch"
+                    ? "The DiscordAI server is not running. In the project folder, run npm run dev, then open http://127.0.0.1:5173."
+                    : message,
+                )
+              } finally {
+                setPending(false)
+              }
+            })()
+          }}
+        >
+          Log in as yonis
+        </button>
+        <button
+          className="text-button"
+          type="button"
           onClick={() => {
             setMode(mode === "login" ? "register" : "login")
             setError("")
@@ -84,7 +124,7 @@ export function LoginPage() {
         >
           {mode === "login" ? "Need an account?" : "Already have an account?"}
         </button>
-        <p className="demo-note">Demo: yonis@discordai.dev / northline. Also mira and devon, same password.</p>
+        <p className="demo-note">Demo password is northline. Mira and devon use the same password.</p>
       </section>
     </main>
   )

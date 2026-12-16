@@ -149,6 +149,15 @@ export function userByName(username: string) {
   return one<{ id: string }>("SELECT id FROM users WHERE username = ?", username)
 }
 
+export function userByLogin(emailOrName: string) {
+  const key = emailOrName.trim().toLowerCase()
+  if (key.includes("@")) return userByEmail(key)
+  return one<{ id: string; username: string; email: string; password_hash: string; agent: number }>(
+    "SELECT id, username, email, password_hash, agent FROM users WHERE lower(username) = ?",
+    key,
+  )
+}
+
 export function createUser(username: string, email: string, password: string) {
   const id = randomUUID()
   db.prepare("INSERT INTO users (id, username, email, password_hash, agent) VALUES (?, ?, ?, ?, 0)").run(
