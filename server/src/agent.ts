@@ -123,21 +123,56 @@ export async function writeCatchup(lines: TranscriptLine[]) {
   return model ?? `While you were gone\n\n${localBrief(lines)}`
 }
 
+function named(name: string) {
+  return name ? name.charAt(0).toUpperCase() + name.slice(1) : name
+}
+
+function otherPeople(lines: TranscriptLine[], speaker: string) {
+  const names: string[] = []
+  for (const line of talk(lines)) {
+    if (line.author.toLowerCase() === speaker.toLowerCase()) continue
+    const person = named(line.author)
+    if (!names.some((item) => item.toLowerCase() === person.toLowerCase())) names.push(person)
+  }
+  return names
+}
+
+function address(names: string[]) {
+  if (names.length === 0) return "Hey"
+  if (names.length === 1) return `Hey ${names[0]}`
+  if (names.length === 2) return `Hey ${names[0]} and ${names[1]}`
+  return `Hey ${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`
+}
+
+function greeting(lines: TranscriptLine[], speaker: string) {
+  const hello = address(otherPeople(lines, speaker))
+  const quiet = talk(lines).some((line) => /only speak|asks or hits brief|brief stays manual/i.test(line.body))
+  if (quiet) return `${hello}. I'm here. I'll leave Guide quiet unless someone asks or hits Brief.`
+  return `${hello}. I'm here.`
+}
+
+function asksForGreeting(draft: string) {
+  return /\b(greet|greeting|say hi|say hello|introduce|both people|both of them)\b/i.test(draft)
+}
+
+function isInstruction(draft: string) {
+  return asksForGreeting(draft) || /^(i want|can you|please|help me|write|draft)\b/i.test(draft)
+}
+
 export function localSuggest(draft: string, lines: TranscriptLine[], speaker = "") {
-  const source = talk(lines)
-  const others = source.filter((line) => line.author.toLowerCase() !== speaker.toLowerCase())
-  const last = others.at(-1) ?? source.at(-1)
   const cleaned = draft.trim()
-  if (!last) return cleaned || "The channel is empty, so there is nothing to match yet."
-  if (!cleaned) return `Catching up. The last word was from ${last.author}: “${last.body}”`
-  const sentence = /[.!?]$/.test(cleaned) ? cleaned : `${cleaned.charAt(0).toUpperCase()}${cleaned.slice(1)}.`
-  return `${sentence} That follows ${last.author}: “${last.body}”`
+  if (!talk(lines).length) return cleaned && !isInstruction(cleaned) ? cleaned : "Hey. The channel is empty, so this is just a hello."
+  if (!cleaned || asksForGreeting(cleaned) || /^Catching up\. The last word was from /i.test(cleaned)) {
+    return greeting(lines, speaker)
+  }
+  if (isInstruction(cleaned)) return greeting(lines, speaker)
+  return /[.!?]$/.test(cleaned) ? cleaned : `${cleaned.charAt(0).toUpperCase()}${cleaned.slice(1)}.`
 }
 
 export async function suggestMessage(draft: string, lines: TranscriptLine[], speaker = "") {
   const model = await complete(
-    "You help someone write a single chat message. Read the transcript and their draft. Return only the message they could send. Use only facts from the transcript. Do not invent decisions. If the draft is empty, write a short catch-up. If the channel does not contain enough to reply, say that in one sentence.",
-    `Transcript:\n${transcript(lines) || "(empty)"}\n\nDraft:\n${draft.trim() || "(empty)"}`,
+    "You help someone write one chat message they can send. Return only that message. If their draft is an instruction, such as asking for a greeting to the other people, write the greeting and do not repeat the instruction. Use names that appear in the transcript. Do not invent decisions, and do not quote someone else's whole message back. If the draft is empty, write a short hello to the other people.",
+    `Transcript:\n${transcript(lines) || "(empty)"}\n\nPerson writing: ${speaker || "(unknown)"}\n\nDraft or request:\n${draft.trim() || "(empty)"}`,
   )
   return model ?? localSuggest(draft, lines, speaker)
 }

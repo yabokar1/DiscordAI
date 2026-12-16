@@ -18,6 +18,15 @@ function clock(iso: string) {
   return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
 }
 
+function asksToDraft(text: string) {
+  const cleaned = text.trim()
+  return (
+    /\b(greet|greeting|say hi|say hello|introduce|both people|both of them)\b/i.test(cleaned) ||
+    /^(i want|can you|please|help me|write|draft)\b/i.test(cleaned) ||
+    /^Catching up\. The last word was from /i.test(cleaned)
+  )
+}
+
 function hue(name: string) {
   return [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360
 }
@@ -188,11 +197,15 @@ export function Chat({ channel }: { channel: Channel }) {
         <textarea
           rows={1}
           value={draft}
-          placeholder={`Message #${channel.name}`}
           onChange={(event) => setDraft(event.target.value)}
+          placeholder={assist ? "Describe the message, then Suggest" : `Message #${channel.name}`}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey) {
               event.preventDefault()
+              if (assist && asksToDraft(draft)) {
+                void suggest()
+                return
+              }
               event.currentTarget.form?.requestSubmit()
             }
           }}

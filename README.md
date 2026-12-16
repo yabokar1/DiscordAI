@@ -28,7 +28,7 @@ Typed messages never use WebRTC. They are saved in SQLite and broadcast on Socke
 | **Simulate a bad link** | Next to the meter | Holds the last picture and shows the Filled label on a healthy network. The delay number stays the real measurement. |
 | **Suppress noise** | The voice room | RNNoise, a recurrent speech model, runs on the mic in an AudioWorklet. Before is the mic. After is what the room hears. **Add room noise** mixes hiss in before the model so the two bars separate in a quiet room. |
 | **Neural codec** | The voice room, Picture and Neural | A small autoencoder compresses each frame into 8×8 patches of 32 numbers. Both sides share the trained weights. The latent is sent on a WebRTC data channel when someone else is in the room. The line under the pictures is the raw size, the latent size, and how far the reconstruction is from the picture, in dB. |
-| **Help me write** | Under the message box | Off until you turn it on. Suggest reads the open channel and your draft, then offers one message. **Use this** copies it into the box. Guide does not send it. |
+| **Help me write** | Under the message box | Off until you turn it on. Suggest writes a message you can send. Ask for a greeting to the other people, then **Use this**. Enter posts a finished message. An instruction such as "write a greeting" is not posted. Guide does not send it. |
 
 Discord does not ship a first-party "help me write this message" agent. Discord's AI on a call is Krisp, which strips background noise from the microphone. A compose assistant is a Slack-style feature added here on purpose. It stays off until the toggle is on, and it only reads the channel you have open.
 
