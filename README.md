@@ -4,6 +4,23 @@ DiscordAI is a small team desk with the same shape as Discord: a server rail, te
 
 The point of the project is the architecture of a call, and the features on the voice room: late join, the loss meter, noise suppression, and a neural picture codec.
 
+## Standup
+
+![Standup after joining voice: late join, noise bars, and the neural codec](docs/standup.png)
+
+This is Standup just after **Join voice**. Guide's card is labeled LATE JOIN and lists what was decided in the text channels you have not opened yet: ship the conditional update today, leave Redis for Thursday, and keep Brief manual. Noise suppression is on. **Picture** is a generated frame because that machine had no camera, and **Neural** is the codec's reconstruction. The line under them is the real size: 20.3 KB of raw pixels, 3.4 KB of latent, 27 dB from the picture. Delay is blank until a second person joins the room.
+
+## Accounts
+
+The desk is behind a login. Passwords are hashed with scrypt. A signed token lasts seven days and is sent on every request and on the socket.
+
+| Action | What you enter | What happens |
+| --- | --- | --- |
+| **Log in** | Email or username, and a password | Opens the desk. **Log in as yonis** fills the demo account. |
+| **Sign up** | Username, email, password, confirm password | Creates the account and opens the desk. The username is 3–20 letters, numbers, or underscores. The password is at least 8 characters. A taken email or username is rejected. |
+
+New accounts join both servers, DiscordAI and Lab.
+
 ## Two paths in a call
 
 A voice room does two jobs.

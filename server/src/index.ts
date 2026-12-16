@@ -66,7 +66,7 @@ app.post("/api/auth/login", (req, res) => {
   const password = String(req.body?.password ?? "")
   const row = userByLogin(email)
   if (!row || row.agent === 1 || !checkPassword(password, row.password_hash)) {
-    res.status(401).json({ error: "Use yonis@discordai.dev and the password northline." })
+    res.status(401).json({ error: "That email, username, or password doesn't match." })
     return
   }
   res.json({ token: signToken({ id: row.id, username: row.username }), user: { id: row.id, username: row.username } })

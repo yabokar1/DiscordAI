@@ -11,13 +11,18 @@ export function LoginPage() {
   const demoPassword = "northline"
   const [email, setEmail] = useState(demoEmail)
   const [password, setPassword] = useState(demoPassword)
+  const [confirm, setConfirm] = useState("")
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    setPending(true)
     setError("")
+    if (mode === "register" && password !== confirm) {
+      setError("Those passwords don't match.")
+      return
+    }
+    setPending(true)
     try {
       const path = mode === "login" ? "/api/auth/login" : "/api/auth/register"
       const body = mode === "login" ? { email, password } : { username, email, password }
@@ -55,16 +60,25 @@ export function LoginPage() {
           {mode === "register" && (
             <label>
               Username
-              <input value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" />
+              <input
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              autoComplete="username"
+              minLength={3}
+              maxLength={20}
+              pattern="[A-Za-z0-9_]+"
+              required
+            />
             </label>
           )}
           <label>
-            Email
+            {mode === "login" ? "Email or username" : "Email"}
             <input
-              type="email"
+              type={mode === "login" ? "text" : "email"}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              autoComplete="off"
+              autoComplete={mode === "login" ? "username" : "email"}
+              required
             />
           </label>
           <label>
@@ -73,9 +87,27 @@ export function LoginPage() {
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              autoComplete="off"
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              minLength={mode === "register" ? 8 : undefined}
+              required
             />
           </label>
+          {mode === "register" && (
+            <label>
+              Confirm password
+              <input
+                type="password"
+                value={confirm}
+                onChange={(event) => setConfirm(event.target.value)}
+                autoComplete="new-password"
+                minLength={8}
+                required
+              />
+            </label>
+          )}
+          {mode === "register" && (
+            <p className="demo-note">Username is 3–20 letters, numbers, or underscores. Password is at least 8 characters.</p>
+          )}
           {error && <p className="form-error">{error}</p>}
           <button className="primary" type="submit" disabled={pending}>
             {pending ? "One moment…" : mode === "login" ? "Log in" : "Create account"}
@@ -118,11 +150,21 @@ export function LoginPage() {
           className="text-button"
           type="button"
           onClick={() => {
-            setMode(mode === "login" ? "register" : "login")
+            const next = mode === "login" ? "register" : "login"
+            setMode(next)
             setError("")
+            setConfirm("")
+            if (next === "register") {
+              setUsername("")
+              setEmail("")
+              setPassword("")
+            } else {
+              setEmail(demoEmail)
+              setPassword(demoPassword)
+            }
           }}
         >
-          {mode === "login" ? "Need an account?" : "Already have an account?"}
+          {mode === "login" ? "Sign up" : "Log in"}
         </button>
         <p className="demo-note">Demo password is northline. Mira and devon use the same password.</p>
       </section>
