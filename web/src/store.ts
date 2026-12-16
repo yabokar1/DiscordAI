@@ -5,8 +5,8 @@ import type { Channel, Member, Message, ServerInfo, User, VoicePerson } from "./
 type SessionState = { token: string | null; user: User | null }
 
 function loadSession(): SessionState {
-  const token = localStorage.getItem("atrium.token")
-  const raw = localStorage.getItem("atrium.user")
+  const token = localStorage.getItem("discordai.token")
+  const raw = localStorage.getItem("discordai.user")
   if (!token || !raw) return { token: null, user: null }
   try {
     return { token, user: JSON.parse(raw) as User }
@@ -148,11 +148,11 @@ export const useAppDispatch: () => AppDispatch = useDispatch
 export const useAppSelector: TypedUseSelectorHook<RootState> = useSelector
 
 export function saveSession(token: string, user: User) {
-  localStorage.setItem("atrium.token", token)
-  localStorage.setItem("atrium.user", JSON.stringify(user))
+  localStorage.setItem("discordai.token", token)
+  localStorage.setItem("discordai.user", JSON.stringify(user))
 }
 
 export function clearSession() {
-  localStorage.removeItem("atrium.token")
-  localStorage.removeItem("atrium.user")
+  localStorage.removeItem("discordai.token")
+  localStorage.removeItem("discordai.user")
 }

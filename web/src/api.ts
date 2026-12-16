@@ -1,5 +1,5 @@
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = localStorage.getItem("atrium.token")
+  const token = localStorage.getItem("discordai.token")
   const response = await fetch(path, {
     ...init,
     headers: {
@@ -10,8 +10,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   })
   const data = (await response.json().catch(() => ({}))) as { error?: string }
   if (response.status === 401) {
-    localStorage.removeItem("atrium.token")
-    localStorage.removeItem("atrium.user")
+    localStorage.removeItem("discordai.token")
+    localStorage.removeItem("discordai.user")
   }
   if (!response.ok) throw new Error(data.error || "Request failed")
   return data as T

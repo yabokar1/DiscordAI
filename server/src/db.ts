@@ -25,7 +25,7 @@ export type DeskMessage = {
 
 mkdirSync(path.resolve("data"), { recursive: true })
 
-const db = new DatabaseSync(path.resolve("data/atrium.db"))
+const db = new DatabaseSync(path.resolve("data/discordai.db"))
 db.exec(`
   PRAGMA foreign_keys = ON;
   PRAGMA journal_mode = WAL;
@@ -76,9 +76,9 @@ function one<T>(sql: string, ...args: (string | number)[]) {
 function seed() {
   if (one("SELECT id FROM users LIMIT 1")) return
   const people = [
-    ["yonis", "yonis@atrium.dev"],
-    ["mira", "mira@atrium.dev"],
-    ["devon", "devon@atrium.dev"],
+    ["yonis", "yonis@discordai.dev"],
+    ["mira", "mira@discordai.dev"],
+    ["devon", "devon@discordai.dev"],
   ] as const
   const ids = Object.fromEntries(people.map(([name]) => [name, randomUUID()]))
   const guide = randomUUID()
@@ -88,15 +88,15 @@ function seed() {
   for (const [name, email] of people) {
     insertUser.run(ids[name], name, email, hashPassword("northline"), 0)
   }
-  insertUser.run(guide, "Guide", "guide@atrium.dev", "!", 1)
+  insertUser.run(guide, "Guide", "guide@discordai.dev", "!", 1)
 
-  const atrium = randomUUID()
+  const home = randomUUID()
   const lab = randomUUID()
-  db.prepare("INSERT INTO servers (id, name, mark, color) VALUES (?, ?, ?, ?)").run(atrium, "Atrium", "A", "#5865f2")
+  db.prepare("INSERT INTO servers (id, name, mark, color) VALUES (?, ?, ?, ?)").run(home, "DiscordAI", "D", "#5865f2")
   db.prepare("INSERT INTO servers (id, name, mark, color) VALUES (?, ?, ?, ?)").run(lab, "Lab", "L", "#3ba55d")
 
   const member = db.prepare("INSERT INTO memberships (user_id, server_id) VALUES (?, ?)")
-  for (const serverId of [atrium, lab]) {
+  for (const serverId of [home, lab]) {
     for (const userId of [...Object.values(ids), guide]) member.run(userId, serverId)
   }
 
@@ -109,10 +109,10 @@ function seed() {
   const standup = randomUUID()
   const sandbox = randomUUID()
   const pair = randomUUID()
-  channel.run(general, atrium, "general", "text", 0, "Say hello. Guide stays quiet until you call it.")
-  channel.run(engineering, atrium, "engineering", "text", 1, "Slot lock, cache, and what Guide is allowed to say.")
-  channel.run(ship, atrium, "ship", "text", 2, "What is going out.")
-  channel.run(standup, atrium, "Standup", "voice", 3, "")
+  channel.run(general, home, "general", "text", 0, "Say hello. Guide stays quiet until you call it.")
+  channel.run(engineering, home, "engineering", "text", 1, "Slot lock, cache, and what Guide is allowed to say.")
+  channel.run(ship, home, "ship", "text", 2, "What is going out.")
+  channel.run(standup, home, "Standup", "voice", 3, "")
   channel.run(sandbox, lab, "sandbox", "text", 0, "A second server, so the rail is not a single icon.")
   channel.run(pair, lab, "Pair", "voice", 1, "")
 

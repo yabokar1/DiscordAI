@@ -4,7 +4,7 @@ const STOP = new Set([
   "what", "when", "where", "which", "who", "whom", "why", "how",
   "the", "and", "for", "with", "this", "that", "from", "have", "about",
   "does", "did", "was", "were", "are", "you", "your", "into", "just",
-  "guide", "atrium",
+  "guide", "discordai",
 ])
 
 function sentences(body: string) {
@@ -108,7 +108,7 @@ async function complete(system: string, user: string) {
 
 export async function writeBrief(lines: TranscriptLine[]) {
   const model = await complete(
-    "You are Guide, an agent inside one Atrium channel. Write a brief with three short sections titled Decisions, Open questions, and Next. Use only the transcript. If a section has nothing, write none. Do not invent owners, dates, or decisions.",
+    "You are Guide, an agent inside one DiscordAI channel. Write a brief with three short sections titled Decisions, Open questions, and Next. Use only the transcript. If a section has nothing, write none. Do not invent owners, dates, or decisions.",
     transcript(lines) || "The channel is empty.",
   )
   return model ?? localBrief(lines)
@@ -116,7 +116,7 @@ export async function writeBrief(lines: TranscriptLine[]) {
 
 export async function answerQuestion(question: string, lines: TranscriptLine[]) {
   const model = await complete(
-    "You are Guide, an agent inside one Atrium channel. Answer only from the transcript. If the transcript does not contain the answer, say the channel doesn't say. Use plain sentences. Do not invent owners, dates, or decisions.",
+    "You are Guide, an agent inside one DiscordAI channel. Answer only from the transcript. If the transcript does not contain the answer, say the channel doesn't say. Use plain sentences. Do not invent owners, dates, or decisions.",
     `Transcript:\n${transcript(lines) || "(empty)"}\n\nQuestion: ${question}`,
   )
   return model ?? localAsk(question, lines)

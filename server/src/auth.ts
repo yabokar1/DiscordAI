@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto"
 
-const secret = process.env.TOKEN_KEY || "atrium-dev-only-change-before-deploy"
+const secret = process.env.TOKEN_KEY || "discordai-dev-only-change-before-deploy"
 
 export function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex")

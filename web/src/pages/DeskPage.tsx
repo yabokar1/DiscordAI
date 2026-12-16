@@ -82,7 +82,7 @@ export function DeskPage() {
     dispatch(voiceJoined(channel.id))
   }
 
-  if (!desk.ready) return <div className="boot">Opening Atrium…</div>
+  if (!desk.ready) return <div className="boot">Opening DiscordAI…</div>
 
   return (
     <div className="desk">

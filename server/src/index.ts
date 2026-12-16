@@ -263,5 +263,5 @@ io.on("connection", (socket) => {
 
 const port = Number(process.env.PORT || 4000)
 httpServer.listen(port, () => {
-  console.log(`Atrium server on http://127.0.0.1:${port}`)
+  console.log(`DiscordAI server on http://127.0.0.1:${port}`)
 })

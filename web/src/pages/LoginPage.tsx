@@ -7,7 +7,7 @@ export function LoginPage() {
   const dispatch = useAppDispatch()
   const [mode, setMode] = useState<"login" | "register">("login")
   const [username, setUsername] = useState("")
-  const [email, setEmail] = useState("yonis@atrium.dev")
+  const [email, setEmail] = useState("yonis@discordai.dev")
   const [password, setPassword] = useState("northline")
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
@@ -35,7 +35,7 @@ export function LoginPage() {
   return (
     <main className="auth">
       <section className="auth-brand">
-        <p className="eyebrow">Atrium</p>
+        <p className="eyebrow">DiscordAI</p>
         <h1>A desk for the channel you are actually in.</h1>
         <p>
           Text, a voice room, and Guide. Guide reads this channel only, and it stays quiet until you
@@ -84,7 +84,7 @@ export function LoginPage() {
         >
           {mode === "login" ? "Need an account?" : "Already have an account?"}
         </button>
-        <p className="demo-note">Demo: yonis@atrium.dev / northline. Also mira and devon, same password.</p>
+        <p className="demo-note">Demo: yonis@discordai.dev / northline. Also mira and devon, same password.</p>
       </section>
     </main>
   )

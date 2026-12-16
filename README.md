@@ -1,8 +1,8 @@
-# Atrium
+# DiscordAI
 
 A realtime team desk. Servers, text channels, voice rooms, and Guide, an agent that only reads the channel you are in.
 
-The 2022 course this replaces used React 17, Create React App, a hand-rolled Redux store (`createStore`, `redux-thunk`, `redux-devtools-extension`), and Mongoose. Atrium is a new app on the current stack:
+The 2022 course this replaces used React 17, Create React App, a hand-rolled Redux store (`createStore`, `redux-thunk`, `redux-devtools-extension`), and Mongoose. DiscordAI is a new app on the current stack:
 
 - React 19 and Redux Toolkit (`configureStore`, slices, typed hooks)
 - Vite
@@ -25,9 +25,9 @@ Open http://127.0.0.1:5173
 
 | Email | Password |
 | --- | --- |
-| yonis@atrium.dev | northline |
-| mira@atrium.dev | northline |
-| devon@atrium.dev | northline |
+| yonis@discordai.dev | northline |
+| mira@discordai.dev | northline |
+| devon@discordai.dev | northline |
 
 The password is a local demo account. Change it before you deploy this anywhere shared. A `.env` file is optional. Export `OPENAI_API_KEY` before `npm run dev` when you want Guide to use a model. Set `TOKEN_KEY` before any shared deploy. The default key is for this machine only.
 
