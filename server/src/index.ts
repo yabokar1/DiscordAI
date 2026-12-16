@@ -2,7 +2,7 @@ import cors from "cors"
 import express from "express"
 import { createServer } from "node:http"
 import { Server } from "socket.io"
-import { answerQuestion, writeBrief } from "./agent.js"
+import { answerQuestion, suggestMessage, writeBrief, writeCatchup } from "./agent.js"
 import { bearer, checkPassword, signToken } from "./auth.js"
 import {
   addMessage,
@@ -11,8 +11,11 @@ import {
   deskFor,
   guideId,
   isMember,
+  markRead,
+  markServerTextRead,
   memberChannelIds,
   messagesFor,
+  missedTranscript,
   publicUser,
   transcript,
   userByEmail,
@@ -94,6 +97,7 @@ app.get("/api/channels/:id/messages", (req, res) => {
     res.status(404).json({ error: "Channel not found." })
     return
   }
+  if (channel.kind === "text") markRead(user.id, channel.id)
   res.json({ messages: messagesFor(channel.id) })
 })
 
@@ -142,11 +146,12 @@ async function replyTo(channelId: string, question: string) {
   return message
 }
 
-function paced(userId: string) {
+function paced(userId: string, bucket = "agent") {
+  const key = `${bucket}:${userId}`
   const now = Date.now()
-  const previous = lastAgentCall.get(userId) ?? 0
+  const previous = lastAgentCall.get(key) ?? 0
   if (now - previous < 2500) return false
-  lastAgentCall.set(userId, now)
+  lastAgentCall.set(key, now)
   return true
 }
 
@@ -199,6 +204,43 @@ app.post("/api/channels/:id/brief", async (req, res) => {
   const message = addMessage(channel.id, authorId, body)
   publish(message)
   res.status(201).json({ message })
+})
+
+app.post("/api/channels/:id/catchup", async (req, res) => {
+  const user = userFrom(req)
+  const channel = user && channelFor(user.id, req.params.id)
+  if (!user || !channel || channel.kind !== "voice") {
+    res.status(404).json({ error: "Voice channel not found." })
+    return
+  }
+  const missed = missedTranscript(user.id, channel.serverId)
+  if (!missed.length) {
+    res.json({ caughtUp: true, brief: "You're caught up. Nothing new was decided while you were away.", missed: 0 })
+    return
+  }
+  if (!paced(user.id, "catchup")) {
+    res.status(429).json({ error: "Give Guide a second." })
+    return
+  }
+  const brief = await writeCatchup(missed)
+  markServerTextRead(user.id, channel.serverId)
+  res.json({ caughtUp: false, brief, missed: missed.length })
+})
+
+app.post("/api/channels/:id/suggest", async (req, res) => {
+  const user = userFrom(req)
+  const channel = user && channelFor(user.id, req.params.id)
+  if (!user || !channel || channel.kind !== "text") {
+    res.status(404).json({ error: "Channel not found." })
+    return
+  }
+  const draft = String(req.body?.draft ?? "").slice(0, 2000)
+  if (!paced(user.id, "suggest")) {
+    res.status(429).json({ error: "Give Guide a second." })
+    return
+  }
+  const suggestion = await suggestMessage(draft, transcript(channel.id), user.username)
+  res.json({ suggestion })
 })
 
 io.use((socket, next) => {

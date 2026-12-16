@@ -90,7 +90,12 @@ export function DeskPage() {
       <Sidebar onVoiceLeave={leaveVoice} />
       <main>
         {channel?.kind === "voice" ? (
-          <VoicePanel channel={channel} onJoin={() => void joinVoice()} onLeave={leaveVoice} />
+          <VoicePanel
+            channel={channel}
+            onJoin={() => void joinVoice()}
+            onLeave={leaveVoice}
+            stats={() => voiceRef.current?.stats() ?? Promise.resolve({ rttMs: null, lossPct: null, filled: false })}
+          />
         ) : channel ? (
           <Chat channel={channel} />
         ) : (

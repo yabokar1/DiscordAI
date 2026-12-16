@@ -62,6 +62,12 @@ db.exec(`
     body TEXT NOT NULL,
     created_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS reads (
+    user_id TEXT NOT NULL,
+    channel_id TEXT NOT NULL,
+    seen_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, channel_id)
+  );
 `)
 
 function all<T>(sql: string, ...args: (string | number)[]) {
@@ -251,6 +257,39 @@ export function addMessage(channelId: string, authorId: string, body: string) {
 
 export function guideId() {
   return one<{ id: string }>("SELECT id FROM users WHERE agent = 1 LIMIT 1")?.id ?? null
+}
+
+export function markRead(userId: string, channelId: string) {
+  db.prepare(
+    `INSERT INTO reads (user_id, channel_id, seen_at) VALUES (?, ?, ?)
+     ON CONFLICT(user_id, channel_id) DO UPDATE SET seen_at = excluded.seen_at`,
+  ).run(userId, channelId, new Date().toISOString())
+}
+
+export function markServerTextRead(userId: string, serverId: string) {
+  const channels = all<{ id: string }>("SELECT id FROM channels WHERE server_id = ? AND kind = 'text'", serverId)
+  for (const channel of channels) markRead(userId, channel.id)
+}
+
+export function missedTranscript(userId: string, serverId: string) {
+  return all<DeskMessage>(
+    `SELECT m.id, m.channel_id AS channelId, m.author_id AS authorId, u.username AS authorName,
+            u.agent AS agent, m.body, m.created_at AS createdAt
+     FROM messages m
+     JOIN channels c ON c.id = m.channel_id
+     JOIN users u ON u.id = m.author_id
+     LEFT JOIN reads r ON r.user_id = ? AND r.channel_id = c.id
+     WHERE c.server_id = ? AND c.kind = 'text' AND u.agent = 0 AND m.author_id != ?
+       AND (r.seen_at IS NULL OR m.created_at > r.seen_at)
+     ORDER BY m.created_at ASC`,
+    userId,
+    serverId,
+    userId,
+  ).map((message) => ({
+    author: message.authorName,
+    body: message.body,
+    agent: false,
+  }))
 }
 
 export function memberChannelIds(userId: string) {

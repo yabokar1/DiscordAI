@@ -114,6 +114,34 @@ export async function writeBrief(lines: TranscriptLine[]) {
   return model ?? localBrief(lines)
 }
 
+export async function writeCatchup(lines: TranscriptLine[]) {
+  if (!talk(lines).length) return "You're caught up. Nothing new was decided while you were away."
+  const model = await complete(
+    "You are Guide. The user just joined a voice room late. Summarize only the transcript they missed, in three short sections titled Decisions, Open questions, and Next. Use only the transcript. Do not invent owners, dates, or decisions.",
+    transcript(lines),
+  )
+  return model ?? `While you were gone\n\n${localBrief(lines)}`
+}
+
+export function localSuggest(draft: string, lines: TranscriptLine[], speaker = "") {
+  const source = talk(lines)
+  const others = source.filter((line) => line.author.toLowerCase() !== speaker.toLowerCase())
+  const last = others.at(-1) ?? source.at(-1)
+  const cleaned = draft.trim()
+  if (!last) return cleaned || "The channel is empty, so there is nothing to match yet."
+  if (!cleaned) return `Catching up. The last word was from ${last.author}: “${last.body}”`
+  const sentence = /[.!?]$/.test(cleaned) ? cleaned : `${cleaned.charAt(0).toUpperCase()}${cleaned.slice(1)}.`
+  return `${sentence} That follows ${last.author}: “${last.body}”`
+}
+
+export async function suggestMessage(draft: string, lines: TranscriptLine[], speaker = "") {
+  const model = await complete(
+    "You help someone write a single chat message. Read the transcript and their draft. Return only the message they could send. Use only facts from the transcript. Do not invent decisions. If the draft is empty, write a short catch-up. If the channel does not contain enough to reply, say that in one sentence.",
+    `Transcript:\n${transcript(lines) || "(empty)"}\n\nDraft:\n${draft.trim() || "(empty)"}`,
+  )
+  return model ?? localSuggest(draft, lines, speaker)
+}
+
 export async function answerQuestion(question: string, lines: TranscriptLine[]) {
   const model = await complete(
     "You are Guide, an agent inside one DiscordAI channel. Answer only from the transcript. If the transcript does not contain the answer, say the channel doesn't say. Use plain sentences. Do not invent owners, dates, or decisions.",

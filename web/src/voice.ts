@@ -124,6 +124,28 @@ export class VoiceSession {
     }
   }
 
+  async stats() {
+    let rttMs: number | null = null
+    let lost = 0
+    let received = 0
+    for (const peer of this.peers.values()) {
+      const report = await peer.pc.getStats()
+      report.forEach((stat) => {
+        if (stat.type === "candidate-pair" && stat.state === "succeeded" && "currentRoundTripTime" in stat) {
+          const seconds = stat.currentRoundTripTime
+          if (typeof seconds === "number") rttMs = Math.round(seconds * 1000)
+        }
+        if (stat.type === "inbound-rtp" && "kind" in stat && stat.kind === "audio") {
+          if (typeof stat.packetsLost === "number") lost += stat.packetsLost
+          if (typeof stat.packetsReceived === "number") received += stat.packetsReceived
+        }
+      })
+    }
+    const total = lost + received
+    const lossPct = total > 0 ? Math.round((lost / total) * 100) : null
+    return { rttMs, lossPct, filled: lossPct !== null && lossPct >= 5 }
+  }
+
   private drop(id: string) {
     const peer = this.peers.get(id)
     if (!peer) return

@@ -55,6 +55,9 @@ export function Chat({ channel }: { channel: Channel }) {
   const [draft, setDraft] = useState("")
   const [error, setError] = useState("")
   const [briefing, setBriefing] = useState(false)
+  const [assist, setAssist] = useState(false)
+  const [suggestion, setSuggestion] = useState("")
+  const [suggesting, setSuggesting] = useState(false)
   const end = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -76,6 +79,22 @@ export function Chat({ channel }: { channel: Channel }) {
       if (result.reply) dispatch(messageReceived(result.reply))
     } catch (err) {
       setError(err instanceof Error ? err.message : "Message failed.")
+    }
+  }
+
+  async function suggest() {
+    setSuggesting(true)
+    setError("")
+    try {
+      const result = await api<{ suggestion: string }>(`/api/channels/${channel.id}/suggest`, {
+        method: "POST",
+        body: JSON.stringify({ draft }),
+      })
+      setSuggestion(result.suggestion)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Guide could not draft that.")
+    } finally {
+      setSuggesting(false)
     }
   }
 
@@ -147,6 +166,24 @@ export function Chat({ channel }: { channel: Channel }) {
         <div ref={end} />
       </div>
       {error && <p className="form-error composer-error">{error}</p>}
+      {suggestion && (
+        <div className="suggestion">
+          <p>{suggestion}</p>
+          <button
+            type="button"
+            className="brief"
+            onClick={() => {
+              setDraft(suggestion)
+              setSuggestion("")
+            }}
+          >
+            Use this
+          </button>
+          <button type="button" className="text-button inline" onClick={() => setSuggestion("")}>
+            Dismiss
+          </button>
+        </div>
+      )}
       <form className="composer" onSubmit={send}>
         <textarea
           rows={1}
@@ -160,6 +197,23 @@ export function Chat({ channel }: { channel: Channel }) {
             }
           }}
         />
+        <div className="composer-tools">
+          <button
+            type="button"
+            className={assist ? "text-button inline on" : "text-button inline"}
+            onClick={() => {
+              setAssist((value) => !value)
+              setSuggestion("")
+            }}
+          >
+            {assist ? "Help me write is on" : "Help me write"}
+          </button>
+          {assist && (
+            <button type="button" className="brief" disabled={suggesting} onClick={() => void suggest()}>
+              {suggesting ? "Reading…" : "Suggest"}
+            </button>
+          )}
+        </div>
       </form>
     </section>
   )
